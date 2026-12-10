@@ -312,7 +312,7 @@ envoy-gateway: gateway-api helm  ## Install Envoy Gateway for Gateway API tests,
 	kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
 
 load: kind
-	$(KIND) load docker-image --name kamaji ${CONTAINER_REPOSITORY}:${VERSION}
+	$(KIND) load docker-image --name $(KIND_CLUSTER_NAME) ${CONTAINER_REPOSITORY}:${VERSION}
 
 .PHONY: install
 install: helm cert-manager metallb ## Install Kamaji chart from repository using current commit SHA as image tag.
@@ -327,6 +327,29 @@ install: helm cert-manager metallb ## Install Kamaji chart from repository using
 		--set 'image.pullPolicy=Never' \
 		--set "image.tag=$(GIT_HEAD_COMMIT)" \
 		--version 0.0.0+latest
+
+KIND_CLUSTER_NAME ?= kamaji
+DEV_VERSION       ?= $(shell git rev-parse --short HEAD)
+
+.PHONY: dev-cluster
+dev-cluster: kind
+	@$(KIND) get clusters | grep -qx $(KIND_CLUSTER_NAME) || $(KIND) create cluster --name $(KIND_CLUSTER_NAME)
+
+.PHONY: dev
+dev: dev-cluster helm ## Create a KinD cluster, build and load the current commit image, install cert-manager and MetalLB, and install Kamaji with its default etcd DataStore.
+	$(MAKE) VERSION=$(DEV_VERSION) build load
+	$(MAKE) cert-manager
+	kubectl wait --timeout=5m -n certmanager-system deployment --all --for=condition=Available
+	$(MAKE) metallb
+	$(HELM) upgrade --install kamaji-crds ./charts/kamaji-crds --create-namespace --namespace kamaji-system
+	$(HELM) repo add clastix https://clastix.github.io/charts --force-update
+	$(HELM) dependency build ./charts/kamaji
+	$(HELM) upgrade --install kamaji ./charts/kamaji --create-namespace --namespace kamaji-system \
+		--set "image.repository=$(CONTAINER_REPOSITORY)" \
+		--set "image.tag=$(DEV_VERSION)" \
+		--set "image.pullPolicy=Never" \
+		--set "telemetry.disabled=true" \
+		--wait
 
 .PHONY: prometheus-install
 prometheus-install: ## Install Prometheus Operator bundle and Kamaji observability manifests.
