@@ -9054,6 +9054,52 @@ versions:
                 default: {}
                 description: Security contains the security settings of the Tenant Control Plane.
                 properties:
+                  encryption:
+                    description: Encryption enables encryption at rest when set, removing it decrypts the data and removes the configuration.
+                    properties:
+                      provider:
+                        default:
+                          type: secretbox
+                        description: Provider selects how new data is encrypted.
+                        properties:
+                          type:
+                            default: secretbox
+                            description: Type of the provider, secretbox is the only one supported so far.
+                            enum:
+                              - secretbox
+                            type: string
+                        type: object
+                      resources:
+                        default:
+                          - secrets
+                        description: |-
+                          Resources lists the resources to encrypt as resource.group, wildcards allowed, immutable while set.
+                          The list is fully validated against the upstream EncryptionConfiguration rules upon admission.
+                        items:
+                          maxLength: 253
+                          type: string
+                        maxItems: 64
+                        minItems: 1
+                        type: array
+                        x-kubernetes-list-type: set
+                        x-kubernetes-validations:
+                          - message: resources must be lowercase resource or resource.group entries, wildcards allowed
+                            rule: self.all(r, r != '*' && r.matches('^([*]|[a-z0-9]([-a-z0-9]*[a-z0-9])?)([.]([*]|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)?)?$'))
+                          - message: resources cannot be changed while encryption is set, remove encryption and add it again
+                            rule: self == oldSelf
+                      rotation:
+                        default: {}
+                        description: Rotation configures the retention of retired keys.
+                        properties:
+                          retiredKeyRetention:
+                            default: 720h
+                            description: RetiredKeyRetention keeps retired keys to decrypt datastore backups taken before the rotation.
+                            type: string
+                            x-kubernetes-validations:
+                              - message: retiredKeyRetention must not be negative
+                                rule: duration(self) >= duration('0s')
+                        type: object
+                    type: object
                   pki:
                     default: {}
                     description: PKI configures the Tenant Control Plane certificates and keys.
@@ -10668,6 +10714,180 @@ versions:
                 description: ObservedGeneration represents the .metadata.generation that was last reconciled.
                 format: int64
                 type: integer
+              security:
+                description: Security contains the status of the security settings.
+                properties:
+                  encryption:
+                    description: Encryption is the state of encryption at rest, nil when it was never enabled.
+                    properties:
+                      configChecksum:
+                        description: ConfigChecksum is the checksum of the rendered configuration the control plane must run, empty means none.
+                        type: string
+                      flow:
+                        description: Flow is the running flow, empty in Ready and Disabled.
+                        enum:
+                          - Enable
+                          - Rotate
+                          - Disable
+                        type: string
+                      flowID:
+                        description: FlowID increases by one at the start of every flow.
+                        format: int64
+                        type: integer
+                      flowStartTime:
+                        description: FlowStartTime is when the running flow started.
+                        format: date-time
+                        type: string
+                      keys:
+                        description: Keys lists every key held in the keys Secret, retired ones included.
+                        items:
+                          description: EncryptionKeyStatus describes a key without its material, also stored as metadata in the keys Secret.
+                          properties:
+                            createdAt:
+                              description: CreatedAt is when the key was generated.
+                              format: date-time
+                              type: string
+                            name:
+                              description: Name is the key name embedded in the ciphertext, never reused.
+                              type: string
+                            purgeAt:
+                              description: PurgeAt is when the key is deleted from the keys Secret, retiredAt plus retiredKeyRetention.
+                              format: date-time
+                              type: string
+                            retiredAt:
+                              description: RetiredAt is when the key left the configuration.
+                              format: date-time
+                              type: string
+                            state:
+                              description: State is the lifecycle state of the key.
+                              enum:
+                                - Active
+                                - Retired
+                              type: string
+                          required:
+                            - createdAt
+                            - name
+                            - state
+                          type: object
+                        type: array
+                        x-kubernetes-list-map-keys:
+                          - name
+                        x-kubernetes-list-type: map
+                      lastRotationTime:
+                        description: LastRotationTime is when the last rotation completed.
+                        format: date-time
+                        type: string
+                      observedGeneration:
+                        description: ObservedGeneration is the TCP generation the last transition was computed from.
+                        format: int64
+                        type: integer
+                      pending:
+                        description: Pending lists the requests received during a flow, started in order once Ready.
+                        items:
+                          description: EncryptionRequest is a request queued while a flow runs.
+                          enum:
+                            - Rotate
+                          type: string
+                        type: array
+                      phase:
+                        description: Phase is the current step of the running flow, or Ready and Disabled.
+                        enum:
+                          - Disabled
+                          - AddingProvider
+                          - PromotingProvider
+                          - RewritingData
+                          - RetiringProvider
+                          - Ready
+                        type: string
+                      primaryKey:
+                        description: PrimaryKey is the name of the key new data is written with, derived from the first reader.
+                        type: string
+                      readers:
+                        description: 'Readers are the providers the control plane runs, in order: the first one encrypts, all of them decrypt.'
+                        items:
+                          description: EncryptionReader is a provider of the rendered configuration.
+                          properties:
+                            key:
+                              description: Key is the name of the secretbox key.
+                              type: string
+                            type:
+                              description: Type of the provider.
+                              enum:
+                                - identity
+                                - secretbox
+                              type: string
+                          required:
+                            - type
+                          type: object
+                        type: array
+                        x-kubernetes-list-type: atomic
+                      resources:
+                        description: Resources is the set of resources currently encrypted, used by the disable flow once the spec is gone.
+                        items:
+                          type: string
+                        type: array
+                        x-kubernetes-list-type: set
+                      retiredKeyRetention:
+                        description: RetiredKeyRetention is the last retention read from the spec, still applied once the spec is gone.
+                        type: string
+                      rewrite:
+                        description: Rewrite is the progress of the current data rewrite.
+                        properties:
+                          completed:
+                            description: Completed are the resolved GroupVersionResources already done in this pass.
+                            items:
+                              type: string
+                            type: array
+                            x-kubernetes-list-type: set
+                          continue:
+                            description: Continue is the list continue token of Current.
+                            type: string
+                          current:
+                            description: Current is the GroupVersionResource being rewritten.
+                            type: string
+                          failed:
+                            description: Failed counts the objects that could not be rewritten in this pass.
+                            format: int64
+                            type: integer
+                          failedRefs:
+                            description: FailedRefs lists the first failing objects as group/resource/namespace/name.
+                            items:
+                              type: string
+                            maxItems: 10
+                            type: array
+                          pass:
+                            description: Pass increases on every full pass, a pass with no failures completes the rewrite.
+                            format: int32
+                            type: integer
+                          processed:
+                            description: Processed counts the objects rewritten in this pass.
+                            format: int64
+                            type: integer
+                        required:
+                          - failed
+                          - pass
+                          - processed
+                        type: object
+                      target:
+                        description: Target is the provider the running flow moves the data to.
+                        properties:
+                          key:
+                            description: Key is the name of the secretbox key.
+                            type: string
+                          type:
+                            description: Type of the provider.
+                            enum:
+                              - identity
+                              - secretbox
+                            type: string
+                        required:
+                          - type
+                        type: object
+                    required:
+                      - flowID
+                      - phase
+                    type: object
+                type: object
               storage:
                 description: Storage Status contains information about Kubernetes storage system
                 properties:

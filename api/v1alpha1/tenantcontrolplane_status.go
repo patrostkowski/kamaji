@@ -188,6 +188,16 @@ type TenantControlPlaneStatus struct {
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+	// Security contains the status of the security settings.
+	//+optional
+	Security SecurityStatus `json:"security,omitempty"`
+}
+
+// SecurityStatus groups the status of the security settings.
+type SecurityStatus struct {
+	// Encryption is the state of encryption at rest, nil when it was never enabled.
+	//+optional
+	Encryption *EncryptionStatus `json:"encryption,omitempty"`
 }
 
 // KubernetesStatus defines the status of the resources deployed in the management cluster,

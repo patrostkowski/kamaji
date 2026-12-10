@@ -86,6 +86,7 @@ func NewCmd(scheme *runtime.Scheme) *cobra.Command {
 		disableTelemetry              bool
 		enableGatewayAPI              bool
 		certificateExpirationDeadline time.Duration
+		encryptionRewriteQPS          float32
 
 		webhookCAPath string
 	)
@@ -176,6 +177,17 @@ func NewCmd(scheme *runtime.Scheme) *cobra.Command {
 
 			if err = (&controllers.DataStore{Client: mgr.GetClient(), Metrics: metricsRecorder, TenantControlPlaneTrigger: tcpChannel}).SetupWithManager(mgr); err != nil {
 				setupLog.Error(err, "unable to create controller", "controller", "DataStore")
+
+				return err
+			}
+
+			if err = (&controllers.Encryption{
+				Client:     mgr.GetClient(),
+				APIReader:  mgr.GetAPIReader(),
+				Recorder:   mgr.GetEventRecorder("kamaji-encryption"),
+				RewriteQPS: encryptionRewriteQPS,
+			}).SetupWithManager(mgr); err != nil {
+				setupLog.Error(err, "unable to create controller", "controller", "Encryption")
 
 				return err
 			}
@@ -310,6 +322,7 @@ func NewCmd(scheme *runtime.Scheme) *cobra.Command {
 					handlers.TenantControlPlaneVersion{},
 					handlers.TenantControlPlaneDataStore{Client: mgr.GetClient()},
 					handlers.TenantControlPlaneReservedContainerNames{},
+					handlers.TenantControlPlaneEncryption{},
 					handlers.TenantControlPlaneDeployment{
 						Client: mgr.GetClient(),
 						DeploymentBuilder: controlplane.Deployment{
@@ -393,6 +406,7 @@ func NewCmd(scheme *runtime.Scheme) *cobra.Command {
 	cmd.Flags().DurationVar(&cacheResyncPeriod, "cache-resync-period", 10*time.Hour, "The controller-runtime.Manager cache resync period.")
 	cmd.Flags().BoolVar(&enableGatewayAPI, "enable-gateway-api", false, "Enable the Gateway API support: the Gateway API CRDs must be installed before Kamaji starts.")
 	cmd.Flags().BoolVar(&disableTelemetry, "disable-telemetry", false, "Disable the analytics traces collection.")
+	cmd.Flags().Float32Var(&encryptionRewriteQPS, "encryption-rewrite-qps", controllers.DefaultEncryptionRewriteQPS, "The requests per second sent to a tenant API server when rewriting its data upon an encryption at rest change.")
 	cmd.Flags().DurationVar(&certificateExpirationDeadline, "certificate-expiration-deadline", 24*time.Hour, "Define the deadline upon certificate expiration to start the renewal process, cannot be less than a 24 hours.")
 
 	cobra.OnInitialize(func() {

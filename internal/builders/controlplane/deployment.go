@@ -177,6 +177,7 @@ func (d Deployment) Build(ctx context.Context, deployment *appsv1.Deployment, te
 	d.setVolumes(&deployment.Spec.Template.Spec, tenantControlPlane)
 	d.setServiceAccount(&deployment.Spec.Template.Spec, tenantControlPlane)
 	Konnectivity{}.Build(deployment, tenantControlPlane)
+	Encryption{}.Build(deployment, tenantControlPlane)
 	d.Client.Scheme().Default(deployment)
 }
 
@@ -858,6 +859,8 @@ func (d Deployment) buildKubeAPIServerCommand(tenantControlPlane kamajiv1alpha1.
 	if tenantControlPlane.Spec.Addons.Konnectivity != nil {
 		managed[egressSelectorConfigurationFlag] = konnectivityEgressSelectorConfigurationPath
 	}
+	// Rendered from the status in sorted position, like the Konnectivity flag, and stripped once inactive.
+	current = encryptionFlags(tenantControlPlane, managed, current)
 
 	return mergeAPIServerArgs(current, userExtras, safeDefaults, managed)
 }

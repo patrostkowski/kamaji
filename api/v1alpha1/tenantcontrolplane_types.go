@@ -520,6 +520,9 @@ type SecuritySpec struct {
 	// PKI configures the Tenant Control Plane certificates and keys.
 	//+kubebuilder:default={}
 	PKI PKISpec `json:"pki,omitempty"`
+	// Encryption enables encryption at rest when set, removing it decrypts the data and removes the configuration.
+	//+optional
+	Encryption *EncryptionSpec `json:"encryption,omitempty"`
 }
 
 // PKISpec configures the Tenant Control Plane certificates and keys.

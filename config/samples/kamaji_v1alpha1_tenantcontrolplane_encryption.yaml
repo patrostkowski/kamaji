@@ -1,0 +1,52 @@
+# Encryption at rest managed by Kamaji: see docs/content/guides/encryption-at-rest.md
+#
+# Rotate the key:
+#   kubectl annotate secret k8s-136-enc-encryption-keys encryption.kamaji.clastix.io/rotate=""
+# Follow the progress:
+#   kubectl get tcp k8s-136-enc -o jsonpath='{.status.security.encryption.phase}'
+#   kubectl wait tcp/k8s-136-enc --for=condition=EncryptionReady --timeout=15m
+# Disable: remove spec.security.encryption, Kamaji decrypts the data before removing the configuration.
+apiVersion: kamaji.clastix.io/v1alpha1
+kind: TenantControlPlane
+metadata:
+  name: k8s-136-enc
+  labels:
+    tenant.clastix.io: k8s-136-enc
+spec:
+  security:
+    # The presence of the block enables encryption at rest, `encryption: {}` uses every default.
+    encryption:
+      # Default: [secrets]. Immutable while set: remove the block and add it back to change it.
+      resources:
+        - secrets
+        - configmaps
+      rotation:
+        # Retired keys are kept this long to decrypt the datastore backups taken before a rotation.
+        retiredKeyRetention: 720h
+  controlPlane:
+    deployment:
+      replicas: 2
+    service:
+      serviceType: LoadBalancer
+  kubernetes:
+    version: "v1.36.3"
+    kubelet:
+      configurationJSONPatches:
+        - op: add
+          path: /featureGates
+          value:
+            KubeletCrashLoopBackOffMax: false
+            KubeletEnsureSecretPulledImages: false
+        - op: add
+          path: /cgroupDriver
+          value: systemd
+  networkProfile:
+    port: 6443
+  addons:
+    coreDNS: {}
+    kubeProxy: {}
+    konnectivity:
+      server:
+        port: 8132
+      agent:
+        mode: DaemonSet

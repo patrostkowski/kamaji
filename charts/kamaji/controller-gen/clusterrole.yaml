@@ -21,6 +21,12 @@
     - list
     - watch
 - apiGroups:
+    - ""
+  resources:
+    - pods
+  verbs:
+    - list
+- apiGroups:
     - apps
   resources:
     - deployments
@@ -42,6 +48,13 @@
     - get
     - list
     - watch
+- apiGroups:
+    - events.k8s.io
+  resources:
+    - events
+  verbs:
+    - create
+    - patch
 - apiGroups:
     - gateway.networking.k8s.io
   resources:

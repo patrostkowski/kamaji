@@ -20,6 +20,10 @@ The custom Kamaji metrics are:
 - `kamaji_certificates_current`
 - `kamaji_handler_time_seconds`
 - `kamaji_build_info`
+- `kamaji_encryption_phase`
+- `kamaji_encryption_flow_duration_seconds`
+- `kamaji_encryption_rewrite_objects_total`
+- `kamaji_encryption_primary_key_age_seconds`
 
 In addition, Kamaji also exposes the default Go runtime and controller-runtime metrics.
 

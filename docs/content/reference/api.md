@@ -53745,12 +53745,120 @@ Security contains the security settings of the Tenant Control Plane.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#tenantcontrolplanespecsecurityencryption">encryption</a></b></td>
+        <td>object</td>
+        <td>
+          Encryption enables encryption at rest when set, removing it decrypts the data and removes the configuration.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>pki</b></td>
         <td>object</td>
         <td>
           PKI configures the Tenant Control Plane certificates and keys.<br/>
           <br/>
             <i>Default</i>: map[]<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanespecsecurityencryption">`TenantControlPlane.spec.security.encryption`</span>
+
+
+Encryption enables encryption at rest when set, removing it decrypts the data and removes the configuration.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#tenantcontrolplanespecsecurityencryptionprovider">provider</a></b></td>
+        <td>object</td>
+        <td>
+          Provider selects how new data is encrypted.<br/>
+          <br/>
+            <i>Default</i>: map[type:secretbox]<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>resources</b></td>
+        <td>[]string</td>
+        <td>
+          Resources lists the resources to encrypt as resource.group, wildcards allowed, immutable while set.
+The list is fully validated against the upstream EncryptionConfiguration rules upon admission.<br/>
+          <br/>
+            <i>Default</i>: [secrets]<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanespecsecurityencryptionrotation">rotation</a></b></td>
+        <td>object</td>
+        <td>
+          Rotation configures the retention of retired keys.<br/>
+          <br/>
+            <i>Default</i>: map[]<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanespecsecurityencryptionprovider">`TenantControlPlane.spec.security.encryption.provider`</span>
+
+
+Provider selects how new data is encrypted.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>type</b></td>
+        <td>enum</td>
+        <td>
+          Type of the provider, secretbox is the only one supported so far.<br/>
+          <br/>
+            <i>Enum</i>: secretbox<br/>
+            <i>Default</i>: secretbox<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanespecsecurityencryptionrotation">`TenantControlPlane.spec.security.encryption.rotation`</span>
+
+
+Rotation configures the retention of retired keys.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>retiredKeyRetention</b></td>
+        <td>string</td>
+        <td>
+          RetiredKeyRetention keeps retired keys to decrypt datastore backups taken before the rotation.<br/>
+          <br/>
+            <i>Default</i>: 720h<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -53880,6 +53988,13 @@ allowing generic tooling (kubectl wait, kstatus, GitOps and composition engines)
           ObservedGeneration represents the .metadata.generation that was last reconciled.<br/>
           <br/>
             <i>Format</i>: int64<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurity">security</a></b></td>
+        <td>object</td>
+        <td>
+          Security contains the status of the security settings.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -57038,6 +57153,370 @@ KubernetesVersion contains the information regarding the running Kubernetes vers
         <td>string</td>
         <td>
           Version is the running Kubernetes version of the Tenant Control Plane.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurity">`TenantControlPlane.status.security`</span>
+
+
+Security contains the status of the security settings.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurityencryption">encryption</a></b></td>
+        <td>object</td>
+        <td>
+          Encryption is the state of encryption at rest, nil when it was never enabled.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurityencryption">`TenantControlPlane.status.security.encryption`</span>
+
+
+Encryption is the state of encryption at rest, nil when it was never enabled.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>flowID</b></td>
+        <td>integer</td>
+        <td>
+          FlowID increases by one at the start of every flow.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>phase</b></td>
+        <td>enum</td>
+        <td>
+          Phase is the current step of the running flow, or Ready and Disabled.<br/>
+          <br/>
+            <i>Enum</i>: Disabled, AddingProvider, PromotingProvider, RewritingData, RetiringProvider, Ready<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>configChecksum</b></td>
+        <td>string</td>
+        <td>
+          ConfigChecksum is the checksum of the rendered configuration the control plane must run, empty means none.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>flow</b></td>
+        <td>enum</td>
+        <td>
+          Flow is the running flow, empty in Ready and Disabled.<br/>
+          <br/>
+            <i>Enum</i>: Enable, Rotate, Disable<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>flowStartTime</b></td>
+        <td>string</td>
+        <td>
+          FlowStartTime is when the running flow started.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurityencryptionkeysindex">keys</a></b></td>
+        <td>[]object</td>
+        <td>
+          Keys lists every key held in the keys Secret, retired ones included.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>lastRotationTime</b></td>
+        <td>string</td>
+        <td>
+          LastRotationTime is when the last rotation completed.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>observedGeneration</b></td>
+        <td>integer</td>
+        <td>
+          ObservedGeneration is the TCP generation the last transition was computed from.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>pending</b></td>
+        <td>[]enum</td>
+        <td>
+          Pending lists the requests received during a flow, started in order once Ready.<br/>
+          <br/>
+            <i>Enum</i>: Rotate<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>primaryKey</b></td>
+        <td>string</td>
+        <td>
+          PrimaryKey is the name of the key new data is written with, derived from the first reader.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurityencryptionreadersindex">readers</a></b></td>
+        <td>[]object</td>
+        <td>
+          Readers are the providers the control plane runs, in order: the first one encrypts, all of them decrypt.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>resources</b></td>
+        <td>[]string</td>
+        <td>
+          Resources is the set of resources currently encrypted, used by the disable flow once the spec is gone.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>retiredKeyRetention</b></td>
+        <td>string</td>
+        <td>
+          RetiredKeyRetention is the last retention read from the spec, still applied once the spec is gone.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurityencryptionrewrite">rewrite</a></b></td>
+        <td>object</td>
+        <td>
+          Rewrite is the progress of the current data rewrite.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#tenantcontrolplanestatussecurityencryptiontarget">target</a></b></td>
+        <td>object</td>
+        <td>
+          Target is the provider the running flow moves the data to.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurityencryptionkeysindex">`TenantControlPlane.status.security.encryption.keys[index]`</span>
+
+
+EncryptionKeyStatus describes a key without its material, also stored as metadata in the keys Secret.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>createdAt</b></td>
+        <td>string</td>
+        <td>
+          CreatedAt is when the key was generated.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Name is the key name embedded in the ciphertext, never reused.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          State is the lifecycle state of the key.<br/>
+          <br/>
+            <i>Enum</i>: Active, Retired<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>purgeAt</b></td>
+        <td>string</td>
+        <td>
+          PurgeAt is when the key is deleted from the keys Secret, retiredAt plus retiredKeyRetention.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>retiredAt</b></td>
+        <td>string</td>
+        <td>
+          RetiredAt is when the key left the configuration.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurityencryptionreadersindex">`TenantControlPlane.status.security.encryption.readers[index]`</span>
+
+
+EncryptionReader is a provider of the rendered configuration.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>type</b></td>
+        <td>enum</td>
+        <td>
+          Type of the provider.<br/>
+          <br/>
+            <i>Enum</i>: identity, secretbox<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Key is the name of the secretbox key.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurityencryptionrewrite">`TenantControlPlane.status.security.encryption.rewrite`</span>
+
+
+Rewrite is the progress of the current data rewrite.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>failed</b></td>
+        <td>integer</td>
+        <td>
+          Failed counts the objects that could not be rewritten in this pass.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>pass</b></td>
+        <td>integer</td>
+        <td>
+          Pass increases on every full pass, a pass with no failures completes the rewrite.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>processed</b></td>
+        <td>integer</td>
+        <td>
+          Processed counts the objects rewritten in this pass.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>completed</b></td>
+        <td>[]string</td>
+        <td>
+          Completed are the resolved GroupVersionResources already done in this pass.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>continue</b></td>
+        <td>string</td>
+        <td>
+          Continue is the list continue token of Current.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>current</b></td>
+        <td>string</td>
+        <td>
+          Current is the GroupVersionResource being rewritten.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>failedRefs</b></td>
+        <td>[]string</td>
+        <td>
+          FailedRefs lists the first failing objects as group/resource/namespace/name.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+<span id="tenantcontrolplanestatussecurityencryptiontarget">`TenantControlPlane.status.security.encryption.target`</span>
+
+
+Target is the provider the running flow moves the data to.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>type</b></td>
+        <td>enum</td>
+        <td>
+          Type of the provider.<br/>
+          <br/>
+            <i>Enum</i>: identity, secretbox<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Key is the name of the secretbox key.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
